@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка VK API</title>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+</head>
+<body>
+  <h2>Проверка доступа VK</h2>
+  <button id="check">Проверить доступ к беседе</button>
+  <pre id="result">Ожидание запуска...</pre>
+
+  <script>
+    const APP_ID = 54993722;
+    const PEER_ID = 2000000059;
+
+    vkBridge.send('VKWebAppInit');
+
+    document.getElementById('check').onclick = async () => {
+      const out = document.getElementById('result');
+      out.textContent = 'Запрашиваем авторизацию...';
+
+      try {
+        const auth = await vkBridge.send(
+          'VKWebAppGetAuthToken',
+          { app_id: APP_ID, scope: '' }
+        );
+
+        out.textContent = 'Токен получен. Проверяем историю...';
+
+        const result = await vkBridge.send(
+          'VKWebAppCallAPIMethod',
+          {
+            method: 'messages.getHistory',
+            params: {
+              access_token: auth.access_token,
+              v: '5.199',
+              peer_id: PEER_ID,
+              count: 5,
+              rev: 0
+            }
+          }
+        );
+
+        const data = result.response || result;
+
+        if (data.error) {
+          out.textContent = 'Ошибка VK API: ' +
+            JSON.stringify(data.error, null, 2);
+          return;
+        }
+
+        out.textContent =
+          'УСПЕХ!\n' +
+          'Всего сообщений: ' + data.count + '\n' +
+          'Получено сообщений: ' + (data.items || []).length;
+
+      } catch (e) {
+        out.textContent = 'Ошибка:\n' + JSON.stringify(e, null, 2);
+      }
+    };
+  </script>
+</body>
+</html>
